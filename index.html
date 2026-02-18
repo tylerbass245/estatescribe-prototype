@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EstateScribe — Client Summary Prototype</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f8fafc; color: #1e293b; }
+.topbar { background: #fff; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0; z-index: 30; }
+.topbar-inner { max-width: 960px; margin: 0 auto; padding: 12px 24px; display: flex; align-items: center; justify-content: space-between; }
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.back-btn { background: none; border: none; color: #94a3b8; font-size: 13px; cursor: pointer; }
+.divider { width: 1px; height: 20px; background: #e2e8f0; }
+.avatar { width: 32px; height: 32px; border-radius: 16px; background: #2563eb; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.client-info { display: flex; align-items: center; gap: 8px; }
+.client-name { font-weight: 700; font-size: 14px; }
+.client-sub { font-size: 12px; color: #94a3b8; }
+.topbar-right { display: flex; align-items: center; gap: 8px; }
+.last-gen { font-size: 12px; color: #94a3b8; margin-right: 8px; }
+.btn-outline { padding: 6px 12px; font-size: 12px; font-weight: 500; border-radius: 6px; border: 1px solid #e2e8f0; background: #fff; color: #475569; cursor: pointer; }
+.btn-outline:hover { background: #f8fafc; }
+.btn-primary { padding: 6px 12px; font-size: 12px; font-weight: 600; border-radius: 6px; border: none; background: #2563eb; color: #fff; cursor: pointer; }
+.btn-primary:hover { background: #1d4ed8; }
+.btn-primary-lg { padding: 10px 20px; font-size: 14px; font-weight: 600; border-radius: 8px; border: none; background: #2563eb; color: #fff; cursor: pointer; }
+.btn-primary-lg:hover { background: #1d4ed8; }
+
+/* Tabs */
+.tabs-bar { background: #fff; border-bottom: 1px solid #e2e8f0; }
+.tabs-inner { max-width: 960px; margin: 0 auto; padding: 0 24px; display: flex; gap: 0; }
+.tab-btn { padding: 12px 16px; font-size: 14px; font-weight: 500; background: none; border: none; border-bottom: 2px solid transparent; color: #94a3b8; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.15s; }
+.tab-btn:hover { color: #64748b; }
+.tab-btn.active { color: #2563eb; border-bottom-color: #2563eb; }
+
+/* Content */
+.content { max-width: 960px; margin: 0 auto; padding: 24px; }
+.tab-content { display: none; }
+.tab-content.active { display: block; animation: fadeIn 0.3s ease-in; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Cards */
+.card { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 16px; }
+.card-header { padding: 12px 20px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; gap: 8px; }
+.card-header h3 { font-weight: 700; font-size: 14px; }
+.card-header .icon { font-size: 16px; }
+.card-body { padding: 16px 20px; }
+.data-row { display: flex; padding: 6px 0; border-bottom: 1px solid #f8fafc; }
+.data-label { width: 220px; font-size: 12px; font-weight: 500; color: #94a3b8; flex-shrink: 0; }
+.data-value { font-size: 14px; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+/* Agent cards */
+.agent { display: flex; align-items: flex-start; gap: 12px; padding: 8px 0; }
+.agent-num { width: 28px; height: 28px; border-radius: 14px; background: #e2e8f0; color: #475569; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+.agent-name { font-weight: 600; font-size: 14px; }
+.agent-detail { font-size: 12px; color: #94a3b8; }
+
+/* Beneficiaries */
+.bene-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin-top: 8px; }
+.bene-card { background: #f8fafc; border-radius: 8px; padding: 12px; border: 1px solid #f1f5f9; }
+.bene-name { font-weight: 600; font-size: 14px; }
+.bene-share { font-size: 28px; font-weight: 700; color: #2563eb; margin: 4px 0; }
+.bene-tag { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; }
+.bene-tag.trust { background: #dbeafe; color: #1d4ed8; }
+.bene-tag.outright { background: #dcfce7; color: #15803d; }
+.bene-notes { font-size: 12px; color: #94a3b8; margin-top: 8px; }
+.section-label { font-size: 11px; font-weight: 600; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 8px; }
+
+/* Planning Considerations */
+.ai-banner { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 10px; padding: 16px; margin-bottom: 20px; display: flex; align-items: flex-start; gap: 12px; }
+.ai-banner-icon { font-size: 20px; margin-top: 2px; }
+.ai-banner-title { font-weight: 600; color: #1e3a5f; font-size: 14px; }
+.ai-banner-desc { font-size: 12px; color: #3b82f6; margin-top: 4px; }
+.section-header { margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between; }
+.section-header h3 { font-weight: 700; font-size: 14px; }
+.section-count { font-size: 12px; color: #94a3b8; }
+.consideration { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.04); margin-bottom: 12px; padding: 16px; }
+.consideration.wyoming { border-color: #bfdbfe; }
+.consideration-header { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.consideration-title { font-weight: 600; font-size: 14px; }
+.consideration p { font-size: 14px; color: #475569; line-height: 1.6; }
+.severity { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: 0.5px; }
+.severity.high { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.severity.medium { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.severity.low { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.go-deeper { margin-top: 24px; background: linear-gradient(135deg, #f8fafc, #eff6ff); border: 1px solid #e2e8f0; border-radius: 10px; padding: 24px; text-align: center; }
+.go-deeper-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+.go-deeper-desc { font-size: 12px; color: #94a3b8; margin-bottom: 16px; }
+.wyoming-badge { padding: 2px 8px; background: #dbeafe; color: #1d4ed8; border-radius: 4px; font-size: 11px; font-weight: 700; margin-right: 8px; }
+.tier2-section { margin-top: 24px; display: none; }
+.tier2-section.visible { display: block; animation: fadeIn 0.3s ease-in; }
+
+/* Chat */
+.chat-container { background: #fff; border-radius: 10px; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(0,0,0,0.04); display: flex; flex-direction: column; height: calc(100vh - 220px); }
+.chat-header { padding: 12px 16px; border-bottom: 1px solid #f1f5f9; display: flex; align-items: center; justify-content: space-between; }
+.chat-status { display: flex; align-items: center; gap: 8px; }
+.chat-dot { width: 8px; height: 8px; background: #4ade80; border-radius: 4px; }
+.chat-title { font-size: 14px; font-weight: 600; }
+.chat-context { font-size: 12px; color: #94a3b8; }
+.chat-clear { font-size: 12px; color: #94a3b8; background: none; border: none; cursor: pointer; }
+.chat-messages { flex: 1; overflow-y: auto; padding: 16px; }
+.chat-msg { display: flex; margin-bottom: 16px; }
+.chat-msg.user { justify-content: flex-end; }
+.chat-msg.assistant { justify-content: flex-start; }
+.chat-bubble { max-width: 480px; border-radius: 10px; padding: 12px 16px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+.chat-bubble.user { background: #2563eb; color: #fff; }
+.chat-bubble.assistant { background: #f1f5f9; color: #1e293b; }
+.chat-thinking { background: #f1f5f9; border-radius: 10px; padding: 12px 16px; font-size: 14px; color: #94a3b8; display: none; }
+.chat-thinking.visible { display: inline-block; }
+.chat-input-area { padding: 12px 16px; border-top: 1px solid #f1f5f9; }
+.chat-input-row { display: flex; gap: 8px; }
+.chat-input { flex: 1; padding: 8px 12px; font-size: 14px; border: 1px solid #e2e8f0; border-radius: 6px; outline: none; }
+.chat-input:focus { box-shadow: 0 0 0 2px rgba(59,130,246,0.5); border-color: transparent; }
+.chat-send { padding: 8px 16px; font-size: 14px; font-weight: 500; border-radius: 6px; border: none; background: #2563eb; color: #fff; cursor: button; }
+.chat-send:disabled { opacity: 0.5; cursor: default; }
+.chat-suggestions { display: flex; gap: 8px; margin-top: 8px; }
+.chat-suggestion { font-size: 12px; padding: 4px 10px; border-radius: 6px; background: #f1f5f9; color: #94a3b8; border: none; cursor: pointer; }
+.chat-suggestion:hover { background: #e2e8f0; color: #64748b; }
+
+/* Modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 50; }
+.modal-overlay.visible { display: flex; }
+.modal { background: #fff; border-radius: 12px; box-shadow: 0 25px 50px rgba(0,0,0,0.25); width: 100%; max-width: 640px; max-height: 80vh; overflow-y: auto; }
+.modal-header { padding: 16px 24px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; }
+.modal-title { font-weight: 700; font-size: 18px; }
+.modal-step-text { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+.modal-close { background: none; border: none; color: #94a3b8; cursor: pointer; font-size: 20px; }
+.modal-body { padding: 20px 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; }
+.steps { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; }
+.step-circle { width: 28px; height: 28px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; }
+.step-circle.active { background: #2563eb; color: #fff; }
+.step-circle.inactive { background: #f1f5f9; color: #94a3b8; }
+.step-label { font-size: 12px; font-weight: 500; }
+.step-label.active { color: #1e293b; }
+.step-label.inactive { color: #94a3b8; }
+.step-line { width: 48px; height: 1px; background: #e2e8f0; }
+.step-content { display: none; }
+.step-content.active { display: block; animation: fadeIn 0.3s ease-in; }
+
+/* Send preview */
+.preview-box { background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0; padding: 20px; margin-bottom: 16px; }
+.preview-box h3 { font-weight: 700; font-size: 18px; margin-bottom: 12px; }
+.preview-box p { font-size: 14px; color: #475569; margin-bottom: 16px; }
+.preview-section { background: #fff; border-radius: 8px; padding: 12px; border: 1px solid #f1f5f9; margin-bottom: 12px; }
+.preview-section-title { font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+.preview-section-text { font-size: 13px; color: #475569; line-height: 1.8; }
+.preview-footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #94a3b8; font-style: italic; }
+
+/* Delivery options */
+.delivery-label { font-size: 14px; font-weight: 500; color: #475569; margin-bottom: 12px; }
+.delivery-option { display: flex; align-items: flex-start; gap: 12px; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; background: #fff; cursor: pointer; margin-bottom: 8px; }
+.delivery-option.selected { border: 2px solid #2563eb; background: #eff6ff; }
+.delivery-option input { margin-top: 2px; }
+.delivery-option-label { font-size: 14px; font-weight: 500; }
+.delivery-option-desc { font-size: 12px; color: #94a3b8; }
+
+/* Confirm */
+.confirm-center { text-align: center; padding: 16px 0; }
+.confirm-icon { font-size: 40px; margin-bottom: 12px; }
+.confirm-title { font-weight: 700; font-size: 18px; margin-bottom: 4px; }
+.confirm-desc { font-size: 14px; color: #94a3b8; margin-bottom: 16px; }
+.confirm-details { background: #f8fafc; border-radius: 8px; padding: 12px; text-align: left; font-size: 13px; color: #475569; max-width: 320px; margin: 0 auto; line-height: 2; }
+
+.hidden { display: none; }
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-left">
+      <button class="back-btn">&#8592; Back to Client</button>
+      <div class="divider"></div>
+      <div class="client-info">
+        <div class="avatar">JS</div>
+        <div>
+          <div class="client-name">John Smith</div>
+          <div class="client-sub">Smith Dynasty Trust &middot; Individual</div>
+        </div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="last-gen">Last generated: Feb 15, 2026</span>
+      <button class="btn-outline">Regenerate</button>
+      <button class="btn-primary" onclick="openModal()">Send to Client</button>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs-bar">
+  <div class="tabs-inner">
+    <button class="tab-btn active" data-tab="brief" onclick="switchTab('brief')">&#x1F4CB; Drafting Brief</button>
+    <button class="tab-btn" data-tab="considerations" onclick="switchTab('considerations')">&#x1F4A1; Planning Considerations</button>
+    <button class="tab-btn" data-tab="chat" onclick="switchTab('chat')">&#x1F4AC; Chat</button>
+  </div>
+</div>
+
+<!-- CONTENT -->
+<div class="content">
+
+  <!-- TAB: DRAFTING BRIEF -->
+  <div class="tab-content active" id="tab-brief">
+    <!-- Trust Overview -->
+    <div class="card">
+      <div class="card-header"><span class="icon">&#x1F3DB;&#xFE0F;</span><h3>Trust Overview</h3></div>
+      <div class="card-body">
+        <div class="data-row"><div class="data-label">Trust Name</div><div class="data-value">Smith Dynasty Trust</div></div>
+        <div class="data-row"><div class="data-label">Type</div><div class="data-value">Individual &mdash; Revocable Living Trust</div></div>
+        <div class="data-row"><div class="data-label">Grantor</div><div class="data-value">John Smith</div></div>
+        <div class="data-row"><div class="data-label">Current Trustee</div><div class="data-value">John Smith</div></div>
+        <div class="data-row"><div class="data-label">Planning State</div><div class="data-value">Wyoming</div></div>
+      </div>
+    </div>
+
+    <!-- Incapacity Planning -->
+    <div class="card">
+      <div class="card-header"><span class="icon">&#x1F6E1;&#xFE0F;</span><h3>Incapacity Planning</h3></div>
+      <div class="card-body">
+        <div class="data-row"><div class="data-label">Determination Method</div><div class="data-value">Disability Panel</div></div>
+        <div class="data-row"><div class="data-label">Panel Members</div><div class="data-value">Michael Smith, Tyler Bass</div></div>
+        <div class="data-row"><div class="data-label">Decision Type</div><div class="data-value">Unanimous Decision</div></div>
+        <div class="data-row"><div class="data-label">Successor Trustees (Incapacity)</div><div class="data-value">Michael Smith &rarr; Tyler Bass &rarr; Dennis Smith &rarr; Allia Smith</div></div>
+      </div>
+    </div>
+
+    <!-- POA Cards -->
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header"><span class="icon">&#x1F4BC;</span><h3>Financial Power of Attorney</h3></div>
+        <div class="card-body">
+          <div class="agent"><div class="agent-num">1</div><div><div class="agent-name">Michael Smith</div><div class="agent-detail">(999) 888-7777 &middot; PO Box 10166, Jackson, WY 83002</div></div></div>
+          <div class="agent"><div class="agent-num">2</div><div><div class="agent-name">Tyler Bass</div><div class="agent-detail">(678) 576-8147 &middot; 2890 N Moose Wilson Rd, Wilson, WY 83014</div></div></div>
+          <div class="agent"><div class="agent-num">3</div><div><div class="agent-name">John Walkman</div><div class="agent-detail">(999) 666-5555 &middot; 280 Kentucky Rd, Kansas 54013</div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="icon">&#x1F3E5;</span><h3>Healthcare Power of Attorney</h3></div>
+        <div class="card-body">
+          <div class="agent"><div class="agent-num">1</div><div><div class="agent-name">Dennis Smith</div><div class="agent-detail">(999) 888-7777 &middot; PO Box 10166, Jackson, WY 83002</div></div></div>
+          <div class="agent"><div class="agent-num">2</div><div><div class="agent-name">Tyler Bass</div><div class="agent-detail">(678) 576-8147 &middot; 2890 N Moose Wilson Rd, Wilson, WY 83014</div></div></div>
+          <div class="agent"><div class="agent-num">3</div><div><div class="agent-name">Dennis Smith</div><div class="agent-detail">(999) 666-5555 &middot; 280 Kentucky Rd, Kansas 54013</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Advanced Healthcare -->
+    <div class="card">
+      <div class="card-header"><span class="icon">&#x1F4C4;</span><h3>Advanced Healthcare Directive</h3></div>
+      <div class="card-body">
+        <div class="data-row"><div class="data-label">Directive Exists</div><div class="data-value">Yes</div></div>
+        <div class="data-row"><div class="data-label">Overrides POA</div><div class="data-value">Yes</div></div>
+        <div class="data-row"><div class="data-label">HIPAA Waiver Recipients</div><div class="data-value">Michael Smith, Tyler Bass, Dennis Smith</div></div>
+      </div>
+    </div>
+
+    <!-- Post-Death Planning -->
+    <div class="card">
+      <div class="card-header"><span class="icon">&#x1F4DC;</span><h3>Post-Death Planning</h3></div>
+      <div class="card-body">
+        <div class="data-row"><div class="data-label">Successor Trustees (After Death)</div><div class="data-value">Allia Smith &rarr; Tyler Bass &rarr; Dennis Smith</div></div>
+        <div style="margin-top: 12px;">
+          <div class="section-label">Beneficiaries</div>
+          <div class="bene-grid">
+            <div class="bene-card">
+              <div class="bene-name">Michael Smith</div>
+              <div class="bene-share">45%</div>
+              <span class="bene-tag trust">In Trust</span>
+              <div class="bene-notes">BCDT Trust with distribution Trustee provisions</div>
+            </div>
+            <div class="bene-card">
+              <div class="bene-name">Allia Smith</div>
+              <div class="bene-share">45%</div>
+              <span class="bene-tag trust">In Trust</span>
+              <div class="bene-notes">Same structure as Michael Smith</div>
+            </div>
+            <div class="bene-card">
+              <div class="bene-name">Dennis Smith</div>
+              <div class="bene-share">10%</div>
+              <span class="bene-tag outright">Outright</span>
+            </div>
+          </div>
+        </div>
+        <div class="data-row" style="margin-top:12px"><div class="data-label">Specific Gifts</div><div class="data-value">Interest in Smith Enterprises, LLC &rarr; Dennis Smith (brother)</div></div>
+        <div class="data-row"><div class="data-label">Contingent Beneficiaries</div><div class="data-value">St. Judes Charity</div></div>
+      </div>
+    </div>
+
+    <!-- Special Circumstances -->
+    <div class="card">
+      <div class="card-header"><span class="icon">&#x2B50;</span><h3>Special Circumstances</h3></div>
+      <div class="card-body">
+        <div class="data-row"><div class="data-label">Special Property &mdash; Home</div><div class="data-value">Lifetime use for son Michael Smith to raise his daughter. Michael Smith has discretion to sell the property and add it to Allia Smith&rsquo;s share of the trust.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: PLANNING CONSIDERATIONS -->
+  <div class="tab-content" id="tab-considerations">
+    <div class="ai-banner">
+      <div class="ai-banner-icon">&#x1F916;</div>
+      <div>
+        <div class="ai-banner-title">AI-Generated Planning Considerations</div>
+        <div class="ai-banner-desc">These insights are generated by Claude based on John Smith's complete fact pattern. They are intended as starting points for attorney review, not legal advice.</div>
+      </div>
+    </div>
+
+    <div class="section-header">
+      <h3>General Considerations</h3>
+      <span class="section-count">6 items identified</span>
+    </div>
+
+    <div class="consideration">
+      <div class="consideration-header"><span class="severity high">HIGH</span><span class="consideration-title">Disability Panel Size</span></div>
+      <p>The disability panel requires unanimous decision with only 2 members (Michael Smith, Tyler Bass). A deadlock is possible if they disagree. Consider adding a third member to ensure a decision can always be reached.</p>
+    </div>
+    <div class="consideration">
+      <div class="consideration-header"><span class="severity high">HIGH</span><span class="consideration-title">BCDT Trust Distribution Provisions</span></div>
+      <p>Michael Smith's 45% share is held in a BCDT Trust with "distribution Trustee provisions." Ensure the distribution trustee's powers, standards, and limitations are clearly defined and align with the grantor's intent for asset protection.</p>
+    </div>
+    <div class="consideration">
+      <div class="consideration-header"><span class="severity medium">MEDIUM</span><span class="consideration-title">Minor Beneficiary Consideration</span></div>
+      <p>Allia Smith (granddaughter) is listed as both a beneficiary (45% in trust) and successor trustee. If she is a minor, consider age-based distribution provisions and whether she should serve as trustee immediately or upon reaching a specified age.</p>
+    </div>
+    <div class="consideration">
+      <div class="consideration-header"><span class="severity medium">MEDIUM</span><span class="consideration-title">LLC Interest Transfer</span></div>
+      <p>A specific gift of the interest in Smith Enterprises, LLC is directed to Dennis Smith. Confirm the LLC operating agreement permits this transfer upon death and whether any additional documentation is required.</p>
+    </div>
+    <div class="consideration">
+      <div class="consideration-header"><span class="severity low">LOW</span><span class="consideration-title">Special Property &mdash; Home Provision Clarity</span></div>
+      <p>The lifetime use provision for Michael Smith includes discretion to sell and add proceeds to Allia Smith's share. Consider clarifying: (1) whether "lifetime use" terminates upon Michael's remarriage or departure, (2) tax implications of the sale, and (3) how proceeds integrate into Allia's trust share.</p>
+    </div>
+    <div class="consideration">
+      <div class="consideration-header"><span class="severity low">LOW</span><span class="consideration-title">Contingent Beneficiary Specificity</span></div>
+      <p>St. Judes Charity is listed as the contingent beneficiary. Confirm the exact legal name and EIN of the intended organization to avoid ambiguity (e.g., "St. Jude Children's Research Hospital, Inc.").</p>
+    </div>
+
+    <!-- Go Deeper -->
+    <div class="go-deeper" id="go-deeper-box">
+      <div style="font-size:20px;margin-bottom:4px">&#x1F50D;</div>
+      <div class="go-deeper-title">State-Specific Analysis Available</div>
+      <div class="go-deeper-desc">Run a deeper analysis considering Wyoming state laws, tax implications, and jurisdiction-specific trust statutes.</div>
+      <button class="btn-primary-lg" id="go-deeper-btn" onclick="goDeeper()">Go Deeper &mdash; Wyoming Analysis</button>
+    </div>
+
+    <!-- Tier 2 -->
+    <div class="tier2-section" id="tier2">
+      <div class="section-header">
+        <h3><span class="wyoming-badge">WYOMING</span>State-Specific Considerations</h3>
+        <span class="section-count">4 items identified</span>
+      </div>
+      <div class="consideration wyoming">
+        <div class="consideration-header"><span class="severity high">HIGH</span><span class="consideration-title">Wyoming Dynasty Trust Advantages</span></div>
+        <p>Wyoming has no rule against perpetuities for trusts, allowing the Smith Dynasty Trust to continue for 1,000 years. This structure can provide multi-generational asset protection and tax advantages. Ensure the trust document explicitly invokes Wyoming&rsquo;s dynasty trust statute (WY Stat &sect; 34-1-139).</p>
+      </div>
+      <div class="consideration wyoming">
+        <div class="consideration-header"><span class="severity medium">MEDIUM</span><span class="consideration-title">Directed Trust Opportunity</span></div>
+        <p>Wyoming Trust Code (WY Stat &sect; 4-10-711 through 4-10-718) allows directed trusts with bifurcated duties. Consider appointing a trust protector with powers to modify trust terms, change situs, or remove/replace trustees.</p>
+      </div>
+      <div class="consideration wyoming">
+        <div class="consideration-header"><span class="severity medium">MEDIUM</span><span class="consideration-title">No State Income Tax</span></div>
+        <p>Wyoming imposes no state income tax, making it advantageous for trust situs. Ensure the trust administration is conducted in Wyoming and the trustee maintains a Wyoming presence to preserve this benefit.</p>
+      </div>
+      <div class="consideration wyoming">
+        <div class="consideration-header"><span class="severity low">LOW</span><span class="consideration-title">Homestead Exemption Limitations</span></div>
+        <p>Wyoming&rsquo;s homestead exemption is limited to $40,000 for real property. Given the special property provision for the home, review whether additional asset protection strategies are warranted.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: CHAT -->
+  <div class="tab-content" id="tab-chat">
+    <div class="chat-container">
+      <div class="chat-header">
+        <div class="chat-status">
+          <div class="chat-dot"></div>
+          <span class="chat-title">EstateScribe AI Assistant</span>
+          <span class="chat-context">Context: John Smith &mdash; Smith Dynasty Trust</span>
+        </div>
+        <button class="chat-clear" onclick="clearChat()">Clear Chat</button>
+      </div>
+      <div class="chat-messages" id="chat-messages">
+        <div class="chat-msg assistant">
+          <div class="chat-bubble assistant">I'm ready to answer questions about John Smith's estate plan. I have the full context from the intake worksheet, interview, and all generated documents. What would you like to know?</div>
+        </div>
+      </div>
+      <div class="chat-input-area">
+        <div class="chat-input-row">
+          <input type="text" class="chat-input" id="chat-input" placeholder="Ask about John Smith's plan..." onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="chat-send" id="chat-send-btn" onclick="sendChat()">Send</button>
+        </div>
+        <div class="chat-suggestions">
+          <button class="chat-suggestion" onclick="fillChat('What happens if Michael predeceases John?')">What happens if Michael predeceases John?</button>
+          <button class="chat-suggestion" onclick="fillChat('Tax implications of 45/45/10 split?')">Tax implications of 45/45/10 split?</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- SEND MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Send Plan Summary to Client</div>
+        <div class="modal-step-text" id="modal-step-text">Step 1 of 3</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="steps" id="steps-bar"></div>
+
+      <div class="step-content active" id="step-1">
+        <div class="preview-box">
+          <h3>Your Estate Plan Overview</h3>
+          <p>Dear John,</p>
+          <p>Below is a summary of your estate plan as currently structured through the <strong>Smith Dynasty Trust</strong>.</p>
+          <div class="preview-section">
+            <div class="preview-section-title">Your Trust</div>
+            <div class="preview-section-text">You have established the Smith Dynasty Trust, an Individual Revocable Living Trust. You are currently serving as both the Grantor and Trustee.</div>
+          </div>
+          <div class="preview-section">
+            <div class="preview-section-title">Key People in Your Plan</div>
+            <div class="preview-section-text">
+              <div><strong>Financial POA:</strong> Michael Smith (primary), Tyler Bass, John Walkman</div>
+              <div><strong>Healthcare POA:</strong> Dennis Smith (primary), Tyler Bass</div>
+              <div><strong>Successor Trustees:</strong> Allia Smith, Tyler Bass, Dennis Smith</div>
+              <div><strong>HIPAA Recipients:</strong> Michael Smith, Tyler Bass, Dennis Smith</div>
+            </div>
+          </div>
+          <div class="preview-section">
+            <div class="preview-section-title">Distribution Plan</div>
+            <div class="preview-section-text">
+              <div>Michael Smith &mdash; 45% (held in trust)</div>
+              <div>Allia Smith &mdash; 45% (held in trust)</div>
+              <div>Dennis Smith &mdash; 10% (outright)</div>
+            </div>
+          </div>
+          <div class="preview-footer">See attached: Quick Reference &mdash; Understanding Your Roles</div>
+        </div>
+        <p style="font-size:12px;color:#94a3b8;">You can edit this content before sending.</p>
+      </div>
+
+      <div class="step-content" id="step-2">
+        <div class="delivery-label">Delivery Method</div>
+        <div class="delivery-option selected" id="opt-email" onclick="selectDelivery('email')">
+          <input type="radio" name="delivery" checked>
+          <div><div class="delivery-option-label">Email as branded PDF</div><div class="delivery-option-desc">Send to tyler.bass+client1@gmail.com</div></div>
+        </div>
+        <div class="delivery-option" id="opt-portal" onclick="selectDelivery('portal')">
+          <input type="radio" name="delivery">
+          <div><div class="delivery-option-label">Client portal</div><div class="delivery-option-desc">Visible under 'My Plan' in the client portal</div></div>
+        </div>
+        <div class="delivery-option" id="opt-both" onclick="selectDelivery('both')">
+          <input type="radio" name="delivery">
+          <div><div class="delivery-option-label">Both email and portal</div><div class="delivery-option-desc">Email the PDF and publish to the portal</div></div>
+        </div>
+      </div>
+
+      <div class="step-content" id="step-3">
+        <div class="confirm-center">
+          <div class="confirm-icon">&#x2705;</div>
+          <div class="confirm-title">Ready to Send</div>
+          <div class="confirm-desc">Plan summary will be sent to <strong>John Smith</strong> via <span id="confirm-method">email</span>.</div>
+          <div class="confirm-details">
+            <div><strong>Client:</strong> John Smith</div>
+            <div><strong>Email:</strong> tyler.bass+client1@gmail.com</div>
+            <div><strong>Method:</strong> <span id="confirm-method-detail">Email PDF</span></div>
+            <div><strong>Includes:</strong> Plan Overview + Quick Reference Sheet</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-outline" id="modal-back" onclick="modalBack()">Cancel</button>
+      <button class="btn-primary" id="modal-next" onclick="modalNext()">Next</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Tab switching
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  document.querySelector('[data-tab="`' + tabId + '`"]').classList.add('active');
+  document.getElementById('tab-' + tabId).classList.add('active');
+}
+
+// Go Deeper
+function goDeeper() {
+  var btn = document.getElementById('go-deeper-btn');
+  btn.textContent = 'Analyzing Wyoming statutes...';
+  btn.disabled = true;
+  btn.style.opacity = '0.6';
+  setTimeout(function() {
+    document.getElementById('go-deeper-box').style.display = 'none';
+    document.getElementById('tier2').classList.add('visible');
+  }, 2000);
+}
+
+// Chat
+var chatMessages = [];
+function fillChat(text) {
+  document.getElementById('chat-input').value = text;
+}
+function sendChat() {
+  var input = document.getElementById('chat-input');
+  var text = input.value.trim();
+  if (!text) return;
+
+  // Add user message
+  var msgDiv = document.createElement('div');
+  msgDiv.className = 'chat-msg user';
+  msgDiv.innerHTML = '<div class="chat-bubble user">' + escapeHtml(text) + '</div>';
+  document.getElementById('chat-messages').appendChild(msgDiv);
+  input.value = '';
+
+  // Show thinking
+  var thinkDiv = document.createElement('div');
+  thinkDiv.className = 'chat-msg assistant';
+  thinkDiv.id = 'thinking';
+  thinkDiv.innerHTML = '<div class="chat-bubble assistant" style="color:#94a3b8">Thinking...</div>';
+  document.getElementById('chat-messages').appendChild(thinkDiv);
+  scrollChat();
+
+  // Respond after delay
+  var q = text.toLowerCase();
+  setTimeout(function() {
+    document.getElementById('thinking').remove();
+    var response = '';
+    if (q.indexOf('predecease') !== -1) {
+      response = 'If Michael Smith predeceases John Smith, several provisions would be affected:\n\n1. Financial POA: Tyler Bass would become the primary agent, with John Walkman as backup.\n\n2. Disability Panel: Only Tyler Bass would remain, which is insufficient for a panel. A replacement member would need to be designated.\n\n3. Beneficiary Share: Michael\'s 45% share held in the BCDT Trust would need a contingent provision. Review whether it passes to Michael\'s descendants (Allia Smith) per stirpes, or redistributes among remaining beneficiaries.\n\n4. Special Property: The lifetime use provision for the home would terminate, and the property would likely be added to the trust corpus.\n\nI\'d recommend discussing contingent beneficiary provisions for Michael\'s share specifically.';
+    } else if (q.indexOf('tax') !== -1) {
+      response = 'Regarding tax implications of the 45/45/10 distribution split:\n\n1. Wyoming Advantage: Since the Smith Dynasty Trust is sitused in Wyoming (no state income tax), trust income is not subject to state tax as long as administration remains in-state.\n\n2. In-Trust vs. Outright: Michael and Allia\'s shares (45% each, in trust) can defer income recognition and provide estate tax protection for future generations. Dennis\'s 10% outright share will be included in his taxable estate.\n\n3. Dynasty Trust Benefits: Under Wyoming\'s 1,000-year rule against perpetuities, the trust can grow tax-free across generations, avoiding estate tax at each generational transfer.\n\n4. LLC Interest: The transfer of Smith Enterprises, LLC to Dennis may trigger valuation considerations. A minority interest discount may apply.';
+    } else {
+      response = 'Based on John Smith\'s estate plan, that\'s an important consideration. The current plan structure addresses this through the trust provisions and the designated successor trustees. Would you like me to go into more detail on any specific aspect of the plan?';
+    }
+    var rDiv = document.createElement('div');
+    rDiv.className = 'chat-msg assistant';
+    rDiv.innerHTML = '<div class="chat-bubble assistant">' + escapeHtml(response) + '</div>';
+    document.getElementById('chat-messages').appendChild(rDiv);
+    scrollChat();
+  }, 1500);
+}
+function scrollChat() {
+  var el = document.getElementById('chat-messages');
+  el.scrollTop = el.scrollHeight;
+}
+function clearChat() {
+  document.getElementById('chat-messages').innerHTML = '<div class="chat-msg assistant"><div class="chat-bubble assistant">I\'m ready to answer questions about John Smith\'s estate plan. What would you like to know?</div></div>';
+}
+function escapeHtml(str) {
+  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+}
+
+// Modal
+var currentStep = 1;
+var deliveryMethod = 'email';
+function openModal() {
+  currentStep = 1;
+  document.getElementById('modal').classList.add('visible');
+  updateModal();
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('visible');
+}
+function modalBack() {
+  if (currentStep === 1) { closeModal(); return; }
+  currentStep--;
+  updateModal();
+}
+function modalNext() {
+  if (currentStep === 3) { closeModal(); return; }
+  currentStep++;
+  updateModal();
+}
+function updateModal() {
+  document.getElementById('modal-step-text').textContent = 'Step ' + currentStep + ' of 3';
+  document.querySelectorAll('.step-content').forEach(function(el) { el.classList.remove('active'); });
+  document.getElementById('step-' + currentStep).classList.add('active');
+  document.getElementById('modal-back').textContent = currentStep === 1 ? 'Cancel' : 'Back';
+  document.getElementById('modal-next').textContent = currentStep === 3 ? 'Send Summary' : 'Next';
+
+  // Update steps bar
+  var stepsHtml = '';
+  var labels = ['Preview', 'Delivery', 'Confirm'];
+  for (var i = 0; i < 3; i++) {
+    var n = i + 1;
+    var isActive = currentStep >= n;
+    var isDone = currentStep > n;
+    stepsHtml += '<div style="display:flex;align-items:center;gap:6px"><div class="step-circle ' + (isActive ? 'active' : 'inactive') + '">' + (isDone ? '&#10003;' : n) + '</div><span class="step-label ' + (isActive ? 'active' : 'inactive') + '">' + labels[i] + '</span></div>';
+    if (i < 2) stepsHtml += '<div class="step-line"></div>';
+  }
+  document.getElementById('steps-bar').innerHTML = stepsHtml;
+
+  // Update confirm details
+  var methodText = {email: 'email', portal: 'portal', both: 'email and portal'};
+  var methodDetail = {email: 'Email PDF', portal: 'Client Portal', both: 'Email PDF + Portal'};
+  document.getElementById('confirm-method').textContent = methodText[deliveryMethod];
+  document.getElementById('confirm-method-detail').textContent = methodDetail[deliveryMethod];
+}
+function selectDelivery(method) {
+  deliveryMethod = method;
+  document.querySelectorAll('.delivery-option').forEach(function(el) {
+    el.classList.remove('selected');
+    el.querySelector('input').checked = false;
+  });
+  document.getElementById('opt-' + method).classList.add('selected');
+  document.getElementById('opt-' + method).querySelector('input').checked = true;
+}
+
+// Init steps bar
+updateModal();
+</script>
+
+</body>
+</html>
